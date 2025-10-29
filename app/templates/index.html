@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Add jQuery first -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<!-- Then add Select2 CSS and JS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Add New Loan</h5>
+                <form id="loanForm">
+                    <div class="mb-3">
+                        <label for="borrower_name" class="form-label">Borrower Name</label>
+                        <input type="text" class="form-control" id="borrower_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="principal_amount" class="form-label">Principal Amount</label>
+                        <input type="number" step="0.01" class="form-control" id="principal_amount" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="term_months" class="form-label">Term (in months)</label>
+                        <input type="number" min="1" class="form-control" id="term_months" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="payment_frequency" class="form-label">Payment Frequency</label>
+                        <select class="form-select" id="payment_frequency" required>
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly" selected>Monthly</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="number_of_payments" class="form-label">Number of Payments</label>
+                        <input type="number" min="1" class="form-control" id="number_of_payments" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="payment_per_period" class="form-label">Payment per Period</label>
+                        <input type="number" step="0.01" class="form-control" id="payment_per_period" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="start_date" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="start_date" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="due_date" class="form-label">Due Date</label>
+                        <input type="date" class="form-control" id="due_date" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add Loan</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Record Payment</h5>
+                <form id="paymentForm">
+                    <div class="mb-3">
+                        <label for="loan_select" class="form-label">Select Borrower</label>
+                        <select class="form-select" id="loan_select" style="width: 100%" required>
+                            <option value="">Search borrower name...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="payment_amount" class="form-label">Payment Amount</label>
+                        <input type="number" step="0.01" class="form-control" id="payment_amount" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="payment_date" class="form-label">Payment Date (Optional)</label>
+                        <input type="date" class="form-control" id="payment_date">
+                    </div>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-cash-coin"></i> Record Payment
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="card-title">Loans Summary</h5>
+                    <div class="d-flex gap-2">
+                        <input type="text" class="form-control" id="searchLoans" placeholder="Search by borrower name...">
+                        <select class="form-select" style="width: auto;" id="timeFilter">
+                            <option value="today">Today</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="last7days">Last 7 Days</option>
+                            <option value="thismonth">This Month</option>
+                            <option value="all" selected>All Time</option>
+                        </select>
+                        <button class="btn btn-outline-primary" id="exportLoans">
+                            <i class="bi bi-download"></i> Export to CSV
+                        </button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped" id="loansTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Borrower</th>
+                                <th>Principal</th>
+                                <th>Term</th>
+                                <th>Frequency</th>
+                                <th># of Payments</th>
+                                <th>Payment/Period</th>
+                                <th>Total Collectible</th>
+                                <th>Collected</th>
+                                <th>Balance</th>
+                                <th>Start Date</th>
+                                <th>Due Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <!-- Add Pagination Controls -->
+                    <nav aria-label="Loans pagination" class="mt-3">
+                        <ul class="pagination justify-content-center" id="pagination">
+                            <li class="page-item disabled" id="prevPage">
+                                <a class="page-link" href="#" tabindex="-1" aria-disabled="true">Previous</a>
+                            </li>
+                            <li class="page-item">
+                                <span class="page-link" id="pageInfo">Page 1 of 1</span>
+                            </li>
+                            <li class="page-item" id="nextPage">
+                                <a class="page-link" href="#">Next</a>
+                            </li>
+                        </ul>
+                        <div class="text-center text-muted mb-2">
+                            <small>Showing <span id="showingCount">0</span> of <span id="totalCount">0</span> loans</small>
+                        </div>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="card-title mb-0">Summary Statistics</h5>
+                    <div class="d-flex gap-2">
+                        <input type="date" class="form-control" id="summaryDate" value="{{ today_date }}">
+                        <button class="btn btn-primary" onclick="updateSummaryStats()">
+                            <i class="bi bi-arrow-clockwise"></i> Update
+                        </button>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-subtitle mb-2 text-muted">Total Payments Today</h6>
+                                <h3 class="card-title" id="totalPaymentsToday">₱0.00</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-subtitle mb-2 text-muted">Number of Payments</h6>
+                                <h3 class="card-title" id="numberOfPayments">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-subtitle mb-2 text-muted">Average Payment</h6>
+                                <h3 class="card-title" id="averagePayment">₱0.00</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-subtitle mb-2 text-muted">Total Outstanding</h6>
+                                <h3 class="card-title" id="totalOutstanding">₱0.00</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card summary-section">
+            <div class="card-body">
+                <h5 class="card-title">Summary Statistics</h5>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h6>Total Principal</h6>
+                        <p class="h3 text-primary summary-total-principal">₱0.00</p>
+                    </div>
+                    <div class="col-6">
+                        <h6>Total Collectible</h6>
+                        <p class="h3 text-info summary-total-collectible">₱0.00</p>
+                    </div>
+                </div>
+                <div class="row text-center mt-3">
+                    <div class="col-6">
+                        <h6>Total Collected</h6>
+                        <p class="h3 text-success summary-total-collected">₱0.00</p>
+                    </div>
+                    <div class="col-6">
+                        <h6>Total Outstanding</h6>
+                        <p class="h3 text-danger summary-outstanding">₱0.00</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Edit Loan Modal -->
+<div class="modal fade" id="editLoanModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Loan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editLoanForm">
+                    <input type="hidden" id="edit_loan_id">
+                    <div class="mb-3">
+                        <label for="edit_borrower_name" class="form-label">Borrower Name</label>
+                        <input type="text" class="form-control" id="edit_borrower_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_principal_amount" class="form-label">Principal Amount</label>
+                        <input type="number" step="0.01" class="form-control" id="edit_principal_amount" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_term_months" class="form-label">Term (in months)</label>
+                        <input type="number" min="1" class="form-control" id="edit_term_months" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_payment_frequency" class="form-label">Payment Frequency</label>
+                        <select class="form-select" id="edit_payment_frequency" required>
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_number_of_payments" class="form-label">Number of Payments</label>
+                        <input type="number" min="1" class="form-control" id="edit_number_of_payments" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_payment_per_period" class="form-label">Payment per Period</label>
+                        <input type="number" step="0.01" class="form-control" id="edit_payment_per_period" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_start_date" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="edit_start_date" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_due_date" class="form-label">Due Date</label>
+                        <input type="date" class="form-control" id="edit_due_date" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="handleEditLoanSubmit()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}
